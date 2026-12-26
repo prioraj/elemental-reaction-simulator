@@ -2,6 +2,9 @@
 
 An interactive 3D Computer Graphics course project built with **Three.js (WebGL2)**, **Vite**, and **Electron** (standalone desktop app).
 
+## Download (Windows Standalone)
+**[Download Latest Release (Portable `.exe`)](https://github.com/prioraj/elemental-reaction-simulator/releases/latest)** — no installation required, just double-click to run. *(If Windows SmartScreen shows an unsigned app notice, click **More info → Run anyway**.)*
+
 ## Screenshots
 
 | Steam & Shock (`Fire + Water` & `Water + Electric`) | Block (`Earth + Water`) |
