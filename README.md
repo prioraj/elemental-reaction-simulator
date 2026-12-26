@@ -2,6 +2,16 @@
 
 An interactive 3D Computer Graphics course project built with **Three.js (WebGL2)**, **Vite**, and **Electron** (standalone desktop app).
 
+## Screenshots
+
+| Steam & Shock (`Fire + Water` & `Water + Electric`) | Block (`Earth + Water`) |
+| --- | --- |
+| ![Steam and Shock reactions](screenshots/shock-lightning.png) | ![Block reaction and overview](screenshots/block-and-overview.png) |
+
+| Burn (`Fire + Nature`) | Spread (`Wind + Any`) |
+| --- | --- |
+| ![Burn reaction with rising flames](screenshots/burn-embers.png) | ![Spread helical vortex](screenshots/spread-vortex.png) |
+
 ## Elements (`1`–`7`)
 | Key | Element | Appearance |
 | --- | --- | --- |
