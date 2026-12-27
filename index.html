@@ -3,20 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Elemental Reaction Simulator</title>
+    <title>3D Elemental Reaction Simulator — Teyvat Lab</title>
   </head>
   <body>
-    <!-- Full-viewport WebGL canvas mount point -->
     <div id="app"></div>
-
-    <!-- Projected 3D reaction callout badges are injected here -->
     <div id="world-labels" aria-hidden="true"></div>
 
-    <!-- Top-left: Compact Title + Active Element Badge -->
+    <!-- Top-left: Title + Active Element Badge + Interaction Mode -->
     <header id="hud-top-left">
       <div class="title-block">
         <h1>Elemental Reaction Simulator</h1>
-        <span class="subtitle">3D Interactive Lab</span>
+        <span class="subtitle">3D Genshin Reaction Lab</span>
       </div>
 
       <div id="active-badge" class="glass active-badge" title="Currently active element (press keys 1–7 to switch)">
@@ -25,11 +22,28 @@
           <span class="active-label">Active Element</span>
           <div class="active-row">
             <span id="active-key" class="kbd">1</span>
-            <strong id="active-name">Fire</strong>
+            <strong id="active-name">Pyro</strong>
           </div>
         </div>
       </div>
+
+      <div id="mode-indicator" class="glass mode-pill react" title="Toggle React / Spawn Mode (Tab)">
+        <span class="mode-dot"></span>
+        <span id="mode-text">React Mode</span>
+        <span class="kbd">Tab</span>
+      </div>
     </header>
+
+    <!-- Bottom-left: Compact Live Reaction Log -->
+    <aside id="log-widget" class="glass log-widget">
+      <div class="panel-header">
+        <span>Reaction Log</span>
+        <button id="btn-clear-log" class="text-btn">Clear</button>
+      </div>
+      <ul id="reaction-log" class="reaction-log">
+        <li class="log-empty">Select 1–7 and click any orb, or switch to Spawn Mode (Tab).</li>
+      </ul>
+    </aside>
 
     <!-- Top-right: Quick Stats & Utility Controls -->
     <aside id="hud-top-right">
@@ -37,37 +51,34 @@
         <span id="fps-readout" class="mono">60 FPS</span>
         <span class="sep">•</span>
         <span id="orb-count-readout" class="mono">7 Orbs</span>
+        <span id="core-count-wrap" class="hidden"><span class="sep">•</span> <span id="core-count-readout" class="mono core-txt">0 Cores</span></span>
       </div>
       <div class="utility-row">
-        <button id="btn-guide" class="glass icon-btn active" title="Toggle Reaction Guide (G)">Guide</button>
-        <button id="btn-mute" class="glass icon-btn" title="Mute / Unmute Sound (M)">Sound</button>
+        <button id="btn-guide" class="glass icon-btn active" title="Toggle Reaction Cheatsheet (H)">Cheatsheet (H)</button>
+        <button id="btn-mute" class="glass icon-btn active" title="Mute / Unmute Sound (M)">Sound</button>
         <button id="btn-cam" class="glass icon-btn" title="Reset Camera (R)">Camera</button>
       </div>
     </aside>
 
-    <!-- Right-side Collapsible Reaction Guide & Live Log -->
+    <!-- Right-side Collapsible Reaction Cheatsheet (H key) -->
     <section id="guide-panel" class="glass guide-panel">
       <div class="panel-header">
-        <span>Elemental Reactions</span>
-        <span class="hint">Click to preview</span>
+        <span>Reaction Cheatsheet</span>
+        <span class="hint">Click to demo</span>
       </div>
       <div id="reaction-list" class="reaction-list"></div>
-
-      <div class="log-divider"></div>
-      <div class="panel-header">
-        <span>Reaction Log</span>
-        <button id="btn-clear-log" class="text-btn">Clear</button>
+      <div class="no-react-note">
+        <strong>No Reaction:</strong> Anemo+Geo, Anemo+Dendro, Geo+Dendro, same element (gray fizzle).
       </div>
-      <ul id="reaction-log" class="reaction-log">
-        <li class="log-empty">Select 1–7 and click any orb, or watch orbs collide.</li>
-      </ul>
     </section>
 
-    <!-- Bottom Center: Element Selector (1-7) + Showcase Simulation Controls -->
+    <!-- Bottom Center: Element Selector (1–7) + Mode & Simulation Controls -->
     <footer id="hud-bottom">
       <div id="element-bar" class="glass element-bar" role="toolbar" aria-label="Select Element"></div>
 
       <div class="glass control-bar" role="toolbar" aria-label="Simulation Controls">
+        <button id="btn-mode" class="ctrl-btn mode-toggle" title="Toggle React / Spawn Mode (Tab)">React Mode</button>
+        <span class="bar-divider"></span>
         <button id="btn-pause" class="ctrl-btn" title="Pause / Resume (Space)">Pause</button>
         <div class="speed-group" title="Simulation Speed">
           <button class="speed-btn" data-speed="0.25">0.25×</button>
@@ -78,11 +89,10 @@
         <span class="bar-divider"></span>
         <button id="btn-spawn" class="ctrl-btn" title="Spawn Active Element Orb (+)">+ Orb</button>
         <button id="btn-remove" class="ctrl-btn" title="Remove Last Orb (-)">− Orb</button>
-        <button id="btn-reset" class="ctrl-btn" title="Reset 7 Orbs">Reset</button>
+        <button id="btn-reset" class="ctrl-btn" title="Reset Arena">Reset</button>
       </div>
     </footer>
 
-    <!-- Brief hover tooltip showing orb element & predicted reaction -->
     <div id="hover-tooltip" class="hover-tooltip hidden"></div>
 
     <script type="module" src="/src/main.js"></script>

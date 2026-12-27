@@ -1,25 +1,25 @@
 /**
- * Element & Reaction Configuration
- * --------------------------------
- * Matches the 7 real-world elements and 6 core reactions defined in the
- * Computer Graphics project specification:
- *   1 Fire (Red), 2 Water (Blue), 3 Ice (Cyan/Light Blue), 4 Electric (Purple),
- *   5 Wind (Semi-transparent White/Pale Green), 6 Earth (Yellow/Brown), 7 Nature (Bright Green)
+ * Genshin Impact Element & Reaction System Configuration
+ * ------------------------------------------------------
+ * Defines the 7 official elements (keys 1–7), persistent auras, and the full
+ * reaction matrix covering amplifying, transformative, Anemo/Geo, Dendro
+ * multi-step chains (Bloom → Burgeon/Hyperbloom, Quicken → Aggravate/Spread),
+ * Frozen → Shatter, and intentional no-reaction feedback.
  */
 
 export const ELEMENTS = [
   {
-    id: 'fire',
+    id: 'pyro',
     key: '1',
-    name: 'Fire',
-    color: '#ff2b2b',
-    emissive: '#d61408',
-    accent: '#ff8a5b',
-    lightColor: '#ff4238',
+    name: 'Pyro',
+    color: '#ff3b28',
+    emissive: '#d61808',
+    accent: '#ff9666',
+    lightColor: '#ff4f33',
     icon: '🔥',
     description: 'Solid glowing red sphere',
     material: {
-      roughness: 0.32,
+      roughness: 0.3,
       metalness: 0.08,
       emissiveIntensity: 0.85,
       opacity: 1.0,
@@ -27,19 +27,19 @@ export const ELEMENTS = [
     }
   },
   {
-    id: 'water',
+    id: 'hydro',
     key: '2',
-    name: 'Water',
-    color: '#1f7aff',
-    emissive: '#0055cc',
-    accent: '#7cd4ff',
-    lightColor: '#45a3ff',
+    name: 'Hydro',
+    color: '#1b7fff',
+    emissive: '#0050cc',
+    accent: '#7cd8ff',
+    lightColor: '#45a8ff',
     icon: '💧',
     description: 'Solid glossy blue sphere',
     material: {
       roughness: 0.14,
       metalness: 0.18,
-      emissiveIntensity: 0.38,
+      emissiveIntensity: 0.4,
       clearcoat: 1.0,
       clearcoatRoughness: 0.08,
       opacity: 1.0,
@@ -47,93 +47,93 @@ export const ELEMENTS = [
     }
   },
   {
-    id: 'ice',
+    id: 'cryo',
     key: '3',
-    name: 'Ice',
-    color: '#6ce7ff',
-    emissive: '#2cbde6',
-    accent: '#dcf9ff',
-    lightColor: '#8ef0ff',
+    name: 'Cryo',
+    color: '#73ecff',
+    emissive: '#26bde6',
+    accent: '#e0fbff',
+    lightColor: '#99f3ff',
     icon: '❄️',
-    description: 'Solid light-blue crystal sphere',
+    description: 'Solid cyan / light-blue sphere',
     material: {
       roughness: 0.18,
       metalness: 0.25,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.48,
       clearcoat: 0.9,
-      clearcoatRoughness: 0.12,
+      clearcoatRoughness: 0.1,
       opacity: 1.0,
       transparent: false
     }
   },
   {
-    id: 'electric',
+    id: 'electro',
     key: '4',
-    name: 'Electric',
-    color: '#9b4dff',
-    emissive: '#7a1fff',
-    accent: '#e2b8ff',
-    lightColor: '#b366ff',
+    name: 'Electro',
+    color: '#a14dff',
+    emissive: '#781aff',
+    accent: '#e6baff',
+    lightColor: '#bc6eff',
     icon: '⚡',
     description: 'Solid glowing purple sphere',
     material: {
       roughness: 0.26,
       metalness: 0.32,
-      emissiveIntensity: 0.72,
+      emissiveIntensity: 0.74,
       opacity: 1.0,
       transparent: false
     }
   },
   {
-    id: 'wind',
+    id: 'anemo',
     key: '5',
-    name: 'Wind',
-    color: '#d9ffe6',
-    emissive: '#9be7b9',
-    accent: '#ffffff',
-    lightColor: '#ccffe0',
+    name: 'Anemo',
+    color: '#b8ffde',
+    emissive: '#6fe0b5',
+    accent: '#f2fff9',
+    lightColor: '#a6ffd8',
     icon: '🌀',
-    description: 'Semi-transparent pale green sphere',
+    description: 'Semi-transparent pale green/white sphere',
     material: {
-      roughness: 0.22,
-      metalness: 0.04,
-      emissiveIntensity: 0.4,
+      roughness: 0.2,
+      metalness: 0.05,
+      emissiveIntensity: 0.44,
       opacity: 0.48,
       transparent: true
     }
   },
   {
-    id: 'earth',
+    id: 'geo',
     key: '6',
-    name: 'Earth',
-    color: '#c29248',
-    emissive: '#5e3d12',
-    accent: '#ffe066',
-    lightColor: '#d9aa5b',
+    name: 'Geo',
+    color: '#f2b632',
+    emissive: '#8f5a08',
+    accent: '#ffe885',
+    lightColor: '#ffd257',
     icon: '🪨',
-    description: 'Solid yellow-brown stone sphere',
+    description: 'Solid yellow / amber stone sphere',
     material: {
-      roughness: 0.88,
-      metalness: 0.05,
-      emissiveIntensity: 0.18,
+      roughness: 0.76,
+      metalness: 0.14,
+      emissiveIntensity: 0.28,
       opacity: 1.0,
       transparent: false
     }
   },
   {
-    id: 'nature',
+    id: 'dendro',
     key: '7',
-    name: 'Nature',
-    color: '#2be05c',
-    emissive: '#148f35',
-    accent: '#b8ff6b',
-    lightColor: '#4dff79',
+    name: 'Dendro',
+    color: '#34e84c',
+    emissive: '#139428',
+    accent: '#c2ff6b',
+    lightColor: '#59ff6e',
     icon: '🌿',
     description: 'Solid bright green sphere',
     material: {
-      roughness: 0.36,
+      roughness: 0.35,
       metalness: 0.05,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.48,
       opacity: 1.0,
       transparent: false
     }
@@ -143,113 +143,187 @@ export const ELEMENTS = [
 export const ELEMENT_BY_ID = Object.fromEntries(ELEMENTS.map((el) => [el.id, el]));
 export const ELEMENT_BY_KEY = Object.fromEntries(ELEMENTS.map((el) => [el.key, el]));
 
+export const SWIRLABLE = new Set(['pyro', 'hydro', 'cryo', 'electro']);
+
 /**
- * The 6 core elemental reactions shown in the guide and used for previews.
+ * Visual metadata for persistent auras rendered as glowing timer rings on orbs.
  */
-export const REACTIONS = [
+export const AURA_STYLES = {
+  burning: { label: 'Burning', color: '#ff7a24', duration: 4.5 },
+  frozen: { label: 'Frozen', color: '#8af2ff', duration: 4.5 },
+  electroCharged: { label: 'Electro-Charged', color: '#c48aff', duration: 3.6 },
+  quicken: { label: 'Quicken', color: '#9dff4a', duration: 6.0 }
+};
+
+/**
+ * Complete reaction cheatsheet groups used by the HUD guide (toggle with H).
+ */
+export const REACTION_GROUPS = [
   {
-    id: 'steam',
-    name: 'Steam',
-    formula: 'Fire + Water',
-    previewPair: ['fire', 'water'],
-    badgeColor: '#e8f1ff',
-    summary: 'Puff of white smoke; orbs push apart.'
+    title: 'Core & Transformative',
+    items: [
+      { id: 'vaporize', name: 'Vaporize', formula: 'Pyro + Hydro', previewPair: ['pyro', 'hydro'], color: '#edf4ff', summary: 'White steam puff; push apart.' },
+      { id: 'melt', name: 'Melt', formula: 'Pyro + Cryo', previewPair: ['pyro', 'cryo'], color: '#80eeff', summary: 'Splash burst; Cryo flashes & shrinks.' },
+      { id: 'overloaded', name: 'Overloaded', formula: 'Pyro + Electro', previewPair: ['pyro', 'electro'], color: '#ff794d', summary: 'Fiery purple/orange blast + knockback.' },
+      { id: 'frozen', name: 'Frozen', formula: 'Hydro + Cryo', previewPair: ['hydro', 'cryo'], color: '#99f5ff', summary: 'Encases orb in translucent ice shell.' },
+      { id: 'shatter', name: 'Shatter', formula: 'Frozen + Geo', previewPair: ['frozen', 'geo'], color: '#e6fbff', summary: 'Ice shell explodes into shards.' },
+      { id: 'electroCharged', name: 'Electro-Charged', formula: 'Hydro + Electro', previewPair: ['hydro', 'electro'], color: '#c98aff', summary: 'Arcing lightning (1.8s) + aura.' },
+      { id: 'superconduct', name: 'Superconduct', formula: 'Cryo + Electro', previewPair: ['cryo', 'electro'], color: '#b8b8ff', summary: 'Icy-purple shockwave burst.' },
+      { id: 'burning', name: 'Burning', formula: 'Pyro + Dendro', previewPair: ['pyro', 'dendro'], color: '#ff9033', summary: 'Rising orange flames (4.5s aura).' }
+    ]
   },
   {
-    id: 'melt',
-    name: 'Melt',
-    formula: 'Fire + Ice',
-    previewPair: ['fire', 'ice'],
-    badgeColor: '#78eaff',
-    summary: 'Splash particles; Ice flashes & shrinks.'
+    title: 'Anemo & Geo',
+    items: [
+      { id: 'swirl', name: 'Swirl', formula: 'Anemo + P/H/C/E', previewPair: ['anemo', 'pyro'], color: '#9effd3', summary: 'Vortex adopts absorbed element color.' },
+      { id: 'crystallize', name: 'Crystallize', formula: 'Geo + P/H/C/E', previewPair: ['geo', 'hydro'], color: '#ffe066', summary: 'Spawns colored shield shard crystal.' }
+    ]
   },
   {
-    id: 'shock',
-    name: 'Shock',
-    formula: 'Water + Electric',
-    previewPair: ['water', 'electric'],
-    badgeColor: '#d29bff',
-    summary: 'Jagged zapping arc links both orbs (1.8s).'
-  },
-  {
-    id: 'burn',
-    name: 'Burn',
-    formula: 'Fire + Nature',
-    previewPair: ['fire', 'nature'],
-    badgeColor: '#ff9640',
-    summary: 'Rising flames engulf Nature orb (4s).'
-  },
-  {
-    id: 'spread',
-    name: 'Spread',
-    formula: 'Wind + Any',
-    previewPair: ['wind', 'fire'],
-    badgeColor: '#baffd2',
-    summary: 'Swirling vortex adopts the other color.'
-  },
-  {
-    id: 'block',
-    name: 'Block',
-    formula: 'Earth + Any',
-    previewPair: ['earth', 'water'],
-    badgeColor: '#ffe066',
-    summary: 'Yellow clink flash; orbs bounce away.'
+    title: 'Dendro Multi-Step Chains',
+    items: [
+      { id: 'bloom', name: 'Bloom', formula: 'Hydro + Dendro', previewPair: ['hydro', 'dendro'], color: '#5eff7c', summary: 'Spawns floating Dendro Core seed.' },
+      { id: 'burgeon', name: 'Burgeon', formula: 'Core + Pyro', previewPair: ['core', 'pyro'], color: '#ff942e', summary: 'Large AoE orange/green blast.' },
+      { id: 'hyperbloom', name: 'Hyperbloom', formula: 'Core + Electro', previewPair: ['core', 'electro'], color: '#b76dff', summary: 'Homing green/purple beam projectile.' },
+      { id: 'quicken', name: 'Quicken', formula: 'Electro + Dendro', previewPair: ['electro', 'dendro'], color: '#a8ff4d', summary: 'Applies pulsing Quicken aura (6s).' },
+      { id: 'aggravate', name: 'Aggravate', formula: 'Quicken + Electro', previewPair: ['quicken', 'electro'], color: '#d08aff', summary: 'Bright purple spark burst.' },
+      { id: 'spread', name: 'Spread', formula: 'Quicken + Dendro', previewPair: ['quicken', 'dendro'], color: '#6eff6b', summary: 'Bright green spark burst.' }
+    ]
   }
 ];
 
 /**
- * Resolves the reaction between two element IDs according to clear priority:
- *  - Earth + Any => Block (Earth resists elemental reactions)
- *  - Wind + Any non-Earth => Spread (tinted by the other element's color)
- *  - Fire + Water => Steam
- *  - Fire + Ice => Melt
- *  - Water + Electric => Shock
- *  - Fire + Nature => Burn
- * Returns null if the pair has no defined reaction.
+ * Resolves a reaction triggered by a floating Dendro Core touching an element.
  */
-export function resolveReaction(elemA, elemB) {
-  if (!elemA || !elemB || elemA === elemB) return null;
+export function resolveCoreReaction(elementId) {
+  if (elementId === 'pyro') {
+    return { type: 'burgeon', name: 'Burgeon', color: '#ff8a2b', elements: ['dendroCore', 'pyro'] };
+  }
+  if (elementId === 'electro') {
+    return { type: 'hyperbloom', name: 'Hyperbloom', color: '#b66bff', elements: ['dendroCore', 'electro'] };
+  }
+  return null;
+}
+
+/**
+ * Resolves an elemental reaction between two elements, taking into account
+ * persistent target auras (Frozen → Shatter, Quicken → Aggravate/Spread).
+ *
+ * Returns a reaction descriptor object, or `{ type: 'none', name: 'No Reaction', color: '#9aa4b8' }`
+ * for intentionally ignored pairs (same-element, Anemo+Geo, Anemo+Dendro, Geo+Dendro).
+ */
+export function resolveReaction(elemA, elemB, auraA = null, auraB = null) {
+  if (!elemA || !elemB) return null;
+
+  // 1. Check aura-gated follow-up reactions first (highest priority!)
+  const hasFrozen = auraA === 'frozen' || auraB === 'frozen';
+  if (hasFrozen && (elemA === 'geo' || elemB === 'geo')) {
+    return {
+      type: 'shatter',
+      name: 'Shatter',
+      color: '#d8fbff',
+      elements: ['frozen', 'geo'],
+      consumesAura: 'frozen'
+    };
+  }
+
+  const hasQuicken = auraA === 'quicken' || auraB === 'quicken';
+  if (hasQuicken && (elemA === 'electro' || elemB === 'electro')) {
+    // Only trigger Aggravate if the other partner isn't strictly creating fresh Quicken
+    const nonElectro = elemA === 'electro' ? elemB : elemA;
+    if (nonElectro !== 'dendro' || hasQuicken) {
+      return {
+        type: 'aggravate',
+        name: 'Aggravate',
+        color: '#cf82ff',
+        elements: ['quicken', 'electro']
+      };
+    }
+  }
+  if (hasQuicken && (elemA === 'dendro' || elemB === 'dendro')) {
+    const nonDendro = elemA === 'dendro' ? elemB : elemA;
+    if (nonDendro !== 'electro' || hasQuicken) {
+      return {
+        type: 'spread',
+        name: 'Spread',
+        color: '#6dff6b',
+        elements: ['quicken', 'dendro']
+      };
+    }
+  }
+
+  // 2. Same-element pairs intentionally fizzle
+  if (elemA === elemB) {
+    return { type: 'none', name: 'No Reaction', color: '#9aa4b8', elements: [elemA, elemB] };
+  }
 
   const pair = new Set([elemA, elemB]);
 
-  // 1. Block (Earth prevents reactions with any other element)
-  if (pair.has('earth')) {
-    const other = elemA === 'earth' ? elemB : elemA;
-    return {
-      type: 'block',
-      name: 'Block',
-      color: '#ffe066',
-      otherElement: other,
-      elements: [elemA, elemB]
-    };
+  // 3. Explicit non-reacting trios: Anemo+Geo, Anemo+Dendro, Geo+Dendro
+  if (
+    (pair.has('anemo') && pair.has('geo')) ||
+    (pair.has('anemo') && pair.has('dendro')) ||
+    (pair.has('geo') && pair.has('dendro'))
+  ) {
+    return { type: 'none', name: 'No Reaction', color: '#9aa4b8', elements: [elemA, elemB] };
   }
 
-  // 2. Spread (Wind swirls with the color of the other element)
-  if (pair.has('wind')) {
-    const other = elemA === 'wind' ? elemB : elemA;
-    const otherDef = ELEMENT_BY_ID[other];
-    return {
-      type: 'spread',
-      name: 'Spread',
-      color: otherDef.color,
-      otherElement: other,
-      elements: [elemA, elemB]
-    };
+  // 4. Anemo + (Pyro / Hydro / Cryo / Electro) => Swirl
+  if (pair.has('anemo')) {
+    const absorbed = elemA === 'anemo' ? elemB : elemA;
+    if (SWIRLABLE.has(absorbed)) {
+      return {
+        type: 'swirl',
+        name: 'Swirl',
+        color: ELEMENT_BY_ID[absorbed].color,
+        absorbedElement: absorbed,
+        elements: ['anemo', absorbed]
+      };
+    }
   }
 
-  // 3. Specific elemental pairs
-  if (pair.has('fire') && pair.has('water')) {
-    return { type: 'steam', name: 'Steam', color: '#f2f6ff', elements: [elemA, elemB] };
-  }
-  if (pair.has('fire') && pair.has('ice')) {
-    return { type: 'melt', name: 'Melt', color: '#78eaff', elements: [elemA, elemB] };
-  }
-  if (pair.has('water') && pair.has('electric')) {
-    return { type: 'shock', name: 'Shock', color: '#cf92ff', elements: [elemA, elemB] };
-  }
-  if (pair.has('fire') && pair.has('nature')) {
-    return { type: 'burn', name: 'Burn', color: '#ff8a2b', elements: [elemA, elemB] };
+  // 5. Geo + (Pyro / Hydro / Cryo / Electro) => Crystallize
+  if (pair.has('geo')) {
+    const absorbed = elemA === 'geo' ? elemB : elemA;
+    if (SWIRLABLE.has(absorbed)) {
+      return {
+        type: 'crystallize',
+        name: 'Crystallize',
+        color: ELEMENT_BY_ID[absorbed].color,
+        absorbedElement: absorbed,
+        elements: ['geo', absorbed]
+      };
+    }
   }
 
-  return null;
+  // 6. Core / Transformative / Amplifying / Dendro Chain starters
+  if (pair.has('pyro') && pair.has('hydro')) {
+    return { type: 'vaporize', name: 'Vaporize', color: '#f2f7ff', elements: [elemA, elemB] };
+  }
+  if (pair.has('pyro') && pair.has('cryo')) {
+    return { type: 'melt', name: 'Melt', color: '#7eeeff', elements: [elemA, elemB] };
+  }
+  if (pair.has('pyro') && pair.has('electro')) {
+    return { type: 'overloaded', name: 'Overloaded', color: '#ff7b4a', elements: [elemA, elemB] };
+  }
+  if (pair.has('hydro') && pair.has('cryo')) {
+    return { type: 'frozen', name: 'Frozen', color: '#8ef5ff', elements: [elemA, elemB] };
+  }
+  if (pair.has('hydro') && pair.has('electro')) {
+    return { type: 'electroCharged', name: 'Electro-Charged', color: '#c888ff', elements: [elemA, elemB] };
+  }
+  if (pair.has('cryo') && pair.has('electro')) {
+    return { type: 'superconduct', name: 'Superconduct', color: '#b8baff', elements: [elemA, elemB] };
+  }
+  if (pair.has('pyro') && pair.has('dendro')) {
+    return { type: 'burning', name: 'Burning', color: '#ff8a2b', elements: [elemA, elemB] };
+  }
+  if (pair.has('hydro') && pair.has('dendro')) {
+    return { type: 'bloom', name: 'Bloom', color: '#5eff78', elements: [elemA, elemB] };
+  }
+  if (pair.has('electro') && pair.has('dendro')) {
+    return { type: 'quicken', name: 'Quicken', color: '#a8ff4d', elements: [elemA, elemB] };
+  }
+
+  return { type: 'none', name: 'No Reaction', color: '#9aa4b8', elements: [elemA, elemB] };
 }

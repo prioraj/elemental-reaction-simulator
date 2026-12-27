@@ -1,7 +1,7 @@
 {
   "name": "elemental-reaction-simulator",
-  "version": "1.0.0",
-  "description": "Interactive 3D Elemental Reaction Simulator built with Three.js, Vite, and Electron",
+  "version": "2.0.0",
+  "description": "Interactive 3D Genshin Impact Elemental Reaction Simulator built with Three.js, Vite, and Electron",
   "author": "Computer Graphics Course Project",
   "main": "electron/main.cjs",
   "type": "module",

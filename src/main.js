@@ -1,24 +1,32 @@
 /**
- * 3D Elemental Reaction Simulator — Main Entry Point
- * --------------------------------------------------
- * Connects the Three.js scene, procedural elemental orbs, physics engine,
- * 6 reaction VFX systems, Web Audio synthesizer, raycast click interaction,
- * and glassmorphic HUD controls.
+ * 3D Elemental Reaction Simulator — Genshin Impact Edition
+ * --------------------------------------------------------
+ * Full 7-element system (Pyro, Hydro, Cryo, Electro, Anemo, Geo, Dendro) with
+ * core, transformative, amplifying, Swirl, Crystallize, Frozen→Shatter,
+ * Bloom→Burgeon/Hyperbloom, Quicken→Aggravate/Spread, persistent aura timer
+ * rings, React vs Spawn mode, H-key cheatsheet, and synthesized Web Audio SFX.
  */
 
 import './style.css';
 import * as THREE from 'three';
-import { ELEMENTS, ELEMENT_BY_ID, ELEMENT_BY_KEY, resolveReaction } from './config/elements.js';
-import { SceneManager } from './engine/sceneManager.js';
+import {
+  ELEMENTS,
+  ELEMENT_BY_ID,
+  ELEMENT_BY_KEY,
+  AURA_STYLES,
+  resolveReaction,
+  resolveCoreReaction
+} from './config/elements.js';
+import { SceneManager, BOUNDS } from './engine/sceneManager.js';
 import { OrbManager } from './engine/orbManager.js';
 import { PhysicsEngine } from './engine/physics.js';
 import { ReactionVFX } from './engine/reactionVFX.js';
 import { SoundEngine } from './engine/audio.js';
 import { HUDController } from './ui/hud.js';
 
-// Application state
 const state = {
-  activeElementId: 'fire',
+  activeElementId: 'pyro',
+  mode: 'react', // 'react' | 'spawn'
   paused: false,
   speed: 1.0,
   elapsed: 0
@@ -35,6 +43,7 @@ const hud = new HUDController({
   onSelectElement: (id) => selectElement(id),
   onToggleMute: () => sound.toggleMute(),
   onResetCamera: () => sceneManager.resetCamera(),
+  onToggleMode: () => toggleMode(),
   onTogglePause: () => togglePause(),
   onSetSpeed: (s) => {
     state.speed = s;
@@ -45,18 +54,24 @@ const hud = new HUDController({
   onPreviewReaction: (reactionDef) => previewReaction(reactionDef)
 });
 
-// Initialize HUD state & default 7 orbs
 hud.setActiveElement(state.activeElementId);
+hud.setMode(state.mode);
 hud.setMuted(sound.muted);
 orbManager.spawnDefaultSet();
-hud.updateStats(60, orbManager.orbs.length);
+hud.updateStats(60, orbManager.orbs.length, orbManager.cores.length);
 
 function selectElement(elementId) {
   if (!ELEMENT_BY_ID[elementId]) return;
   state.activeElementId = elementId;
   hud.setActiveElement(elementId);
-  const idx = ELEMENTS.findIndex((e) => e.id === elementId);
-  sound.playSelect(Math.max(0, idx));
+  sound.playSelect(Math.max(0, ELEMENTS.findIndex((e) => e.id === elementId)));
+}
+
+function toggleMode() {
+  state.mode = state.mode === 'react' ? 'spawn' : 'react';
+  hud.setMode(state.mode);
+  appEl.classList.toggle('spawn-cursor', state.mode === 'spawn');
+  sound.playSelect(state.mode === 'spawn' ? 6 : 2);
 }
 
 function togglePause() {
@@ -64,18 +79,16 @@ function togglePause() {
   hud.setPaused(state.paused);
 }
 
-function spawnActiveOrb() {
-  if (orbManager.orbs.length >= 24) return;
-  const orb = orbManager.spawnOrb(state.activeElementId);
-  orbManager.flashOrb(orb, '#ffffff', 0.35);
-  orbManager.pulseOrb(orb, 0.25);
+function spawnActiveOrb(atPosition = null) {
+  if (orbManager.orbs.length >= 26) return;
+  const orb = orbManager.spawnOrb(state.activeElementId, atPosition);
+  orbManager.flashOrb(orb, '#ffffff', 0.32);
+  orbManager.pulseOrb(orb, 0.24);
   sound.playSelect(ELEMENTS.findIndex((e) => e.id === state.activeElementId));
 }
 
 function removeLastOrb() {
-  if (orbManager.removeLastOrb()) {
-    sound.playSelect(0);
-  }
+  if (orbManager.removeLastOrb()) sound.playSelect(0);
 }
 
 function resetSimulation() {
@@ -90,105 +103,229 @@ function resetSimulation() {
 }
 
 /**
- * Core reaction dispatcher shared by automatic collisions, user clicks, and previews.
+ * Triggers a Dendro Core reaction (Burgeon on Pyro, Hyperbloom on Electro).
  */
-function executeReaction(elemA, elemB, point, orbA = null, orbB = null, source = '') {
-  const reaction = resolveReaction(elemA, elemB);
+function executeCoreReaction(core, elementId, triggerOrb = null, source = '') {
+  const reaction = resolveCoreReaction(elementId);
   if (!reaction) return false;
 
-  // For Shock clicked by player on a single orb, link to nearest orb or a floating point
+  const origin = core.position.clone();
+  orbManager.removeCore(core);
+
+  if (reaction.type === 'burgeon') {
+    vfx.trigger(reaction, origin, triggerOrb, null);
+    physics.applyBlast(orbManager.orbs, origin, 5.2, 4.2);
+  } else if (reaction.type === 'hyperbloom') {
+    const targetOrb = orbManager.findNearestOrb(origin, triggerOrb);
+    vfx.trigger(reaction, origin, triggerOrb, targetOrb, { targetOrb });
+  }
+
+  sound.playReaction(reaction.type);
+  hud.addLogEntry(reaction, 'dendroCore', elementId, source);
+  hud.spawnWorldLabel(origin.clone().add(new THREE.Vector3(0, 0.85, 0)), reaction, 'dendroCore', elementId);
+  return true;
+}
+
+/**
+ * Main reaction dispatcher for orb collisions, user clicks, and cheatsheet demos.
+ */
+function executeReaction(elemA, elemB, point, orbA = null, orbB = null, source = '', options = {}) {
+  const auraA = options.auraA ?? orbA?.aura ?? null;
+  const auraB = options.auraB ?? orbB?.aura ?? null;
+
+  const reaction = resolveReaction(elemA, elemB, auraA, auraB);
+  if (!reaction) return false;
+
+  // Heavy collision on a Frozen orb can also trigger Shatter!
+  if (options.heavyImpact && (auraA === 'frozen' || auraB === 'frozen') && reaction.type !== 'shatter') {
+    const frozenOrb = orbA?.aura === 'frozen' ? orbA : orbB?.aura === 'frozen' ? orbB : null;
+    if (frozenOrb) {
+      const shatterRx = { type: 'shatter', name: 'Shatter', color: '#d8fbff', elements: ['frozen', elemB] };
+      orbManager.clearAura(frozenOrb);
+      vfx.trigger(shatterRx, frozenOrb.position.clone(), orbA, orbB);
+      sound.playReaction('shatter');
+      hud.addLogEntry(shatterRx, 'frozen', frozenOrb === orbA ? elemB : elemA, 'Impact');
+      hud.spawnWorldLabel(frozenOrb.position.clone().add(new THREE.Vector3(0, 0.9, 0)), shatterRx, 'frozen', elemB);
+      return true;
+    }
+  }
+
+  // Handle Electro-Charged linking target for single-orb clicks
   let shockA = orbA;
   let shockB = orbB;
-  if (reaction.type === 'shock' && !shockB && shockA) {
-    let best = null;
-    let bestDist = Infinity;
-    for (const candidate of orbManager.orbs) {
-      if (candidate === shockA) continue;
-      const d = candidate.position.distanceTo(shockA.position);
-      if (d < bestDist) {
-        bestDist = d;
-        best = candidate;
-      }
-    }
-    if (best && bestDist < 7.5) {
-      shockB = best;
-    }
+  if (reaction.type === 'electroCharged' && !shockB && shockA) {
+    const nearest = orbManager.findNearestOrb(shockA.position, shockA);
+    if (nearest && nearest.position.distanceTo(shockA.position) < 8.0) shockB = nearest;
   }
 
   vfx.trigger(reaction, point, shockA, shockB);
   sound.playReaction(reaction.type);
+
+  // Subtle no-reaction feedback
+  if (reaction.type === 'none') {
+    if (source !== 'Auto') {
+      hud.spawnWorldLabel(point.clone().add(new THREE.Vector3(0, 0.78, 0)), reaction, elemA, elemB);
+    }
+    if (orbA) orbManager.pulseOrb(orbA, 0.1);
+    if (orbB) orbManager.pulseOrb(orbB, 0.1);
+    return true;
+  }
+
   hud.addLogEntry(reaction, elemA, elemB, source);
   hud.spawnWorldLabel(point.clone().add(new THREE.Vector3(0, 0.9, 0)), reaction, elemA, elemB);
 
-  // Per-reaction orb behaviors required by spec
-  if (reaction.type === 'steam') {
-    if (orbA && orbB) {
-      physics.pushApart(orbA, orbB, 2.5);
-    } else if (orbA) {
-      orbA.velocity.add(
-        new THREE.Vector3(Math.random() - 0.5, 0.4, Math.random() - 0.5).normalize().multiplyScalar(2.2)
-      );
+  // Per-reaction physical & aura mechanics
+  switch (reaction.type) {
+    case 'vaporize':
+      if (orbA && orbB) physics.pushApart(orbA, orbB, 2.6);
+      else if (orbA) orbA.velocity.add(new THREE.Vector3(Math.random() - 0.5, 0.4, Math.random() - 0.5).normalize().multiplyScalar(2.2));
+      if (orbA) orbManager.flashOrb(orbA, '#ffffff', 0.35);
+      if (orbB) orbManager.flashOrb(orbB, '#ffffff', 0.35);
+      break;
+
+    case 'melt':
+      if (orbA?.elementId === 'cryo') orbManager.applyMeltEffect(orbA);
+      if (orbB?.elementId === 'cryo') orbManager.applyMeltEffect(orbB);
+      if (orbA?.elementId === 'pyro') orbManager.flashOrb(orbA, '#ffd480', 0.32);
+      if (orbB?.elementId === 'pyro') orbManager.flashOrb(orbB, '#ffd480', 0.32);
+      break;
+
+    case 'overloaded':
+      physics.applyBlast(orbManager.orbs, point, 4.8, 3.9);
+      if (orbA) orbManager.flashOrb(orbA, '#ff944d', 0.45);
+      if (orbB) orbManager.flashOrb(orbB, '#d07aff', 0.45);
+      break;
+
+    case 'frozen': {
+      const target = orbA?.elementId === 'hydro' ? orbA : orbB?.elementId === 'hydro' ? orbB : orbA;
+      if (target) orbManager.applyAura(target, 'frozen');
+      break;
     }
-    if (orbA) orbManager.flashOrb(orbA, '#ffffff', 0.35);
-    if (orbB) orbManager.flashOrb(orbB, '#ffffff', 0.35);
-  } else if (reaction.type === 'melt') {
-    if (orbA && orbA.elementId === 'ice') orbManager.applyMeltEffect(orbA);
-    if (orbB && orbB.elementId === 'ice') orbManager.applyMeltEffect(orbB);
-    if (orbA && orbA.elementId === 'fire') orbManager.flashOrb(orbA, '#ffd480', 0.32);
-    if (orbB && orbB.elementId === 'fire') orbManager.flashOrb(orbB, '#ffd480', 0.32);
-  } else if (reaction.type === 'shock') {
-    if (shockA) orbManager.flashOrb(shockA, '#e1b8ff', 0.5);
-    if (shockB) orbManager.flashOrb(shockB, '#a6ecff', 0.5);
-  } else if (reaction.type === 'burn') {
-    if (orbA && orbA.elementId === 'nature') orbManager.applyBurnEffect(orbA, 4.0);
-    if (orbB && orbB.elementId === 'nature') orbManager.applyBurnEffect(orbB, 4.0);
-  } else if (reaction.type === 'spread') {
-    if (orbA) orbManager.pulseOrb(orbA, 0.2);
-    if (orbB) orbManager.pulseOrb(orbB, 0.2);
-  } else if (reaction.type === 'block') {
-    if (orbA && orbB) {
-      physics.pushApart(orbA, orbB, 2.35);
-    } else if (orbA) {
-      orbA.velocity.negate().normalize().multiplyScalar(2.4);
+
+    case 'shatter':
+      if (orbA?.aura === 'frozen') orbManager.clearAura(orbA);
+      if (orbB?.aura === 'frozen') orbManager.clearAura(orbB);
+      if (orbA && orbB) physics.pushApart(orbA, orbB, 2.8);
+      break;
+
+    case 'electroCharged':
+      if (shockA) orbManager.applyAura(shockA, 'electroCharged');
+      if (shockB) orbManager.applyAura(shockB, 'electroCharged');
+      break;
+
+    case 'superconduct':
+      if (orbA && orbB) physics.pushApart(orbA, orbB, 2.2);
+      if (orbA) orbManager.flashOrb(orbA, '#99f3ff', 0.38);
+      if (orbB) orbManager.flashOrb(orbB, '#cf8cff', 0.38);
+      break;
+
+    case 'burning': {
+      const target = orbA?.elementId === 'dendro' ? orbA : orbB?.elementId === 'dendro' ? orbB : orbA;
+      if (target) orbManager.applyAura(target, 'burning');
+      break;
     }
-    if (orbA) {
-      orbManager.flashOrb(orbA, '#ffe066', 0.42);
-      orbManager.pulseOrb(orbA, 0.22);
+
+    case 'swirl':
+      if (orbA) orbManager.pulseOrb(orbA, 0.22);
+      if (orbB) orbManager.pulseOrb(orbB, 0.22);
+      break;
+
+    case 'crystallize':
+      orbManager.spawnCrystallizeShard(point, reaction.absorbedElement);
+      if (orbA && orbB) physics.pushApart(orbA, orbB, 1.8);
+      break;
+
+    case 'bloom':
+      orbManager.spawnDendroCore(point.clone().add(new THREE.Vector3(0, 0.35, 0)));
+      break;
+
+    case 'quicken': {
+      const target = orbA?.elementId === 'dendro' ? orbA : orbB?.elementId === 'dendro' ? orbB : orbA;
+      if (target) orbManager.applyAura(target, 'quicken');
+      break;
     }
-    if (orbB) {
-      orbManager.flashOrb(orbB, '#ffe066', 0.42);
-      orbManager.pulseOrb(orbB, 0.22);
-    }
+
+    case 'aggravate':
+      if (orbA) orbManager.flashOrb(orbA, '#d88aff', 0.4);
+      if (orbB) orbManager.flashOrb(orbB, '#d88aff', 0.4);
+      break;
+
+    case 'spread':
+      if (orbA) orbManager.flashOrb(orbA, '#70ff6b', 0.4);
+      if (orbB) orbManager.flashOrb(orbB, '#70ff6b', 0.4);
+      break;
+
+    default:
+      break;
   }
 
   return true;
 }
 
 /**
- * Finds or creates a matching pair for a clean center-stage demo of any reaction.
+ * Clean center-stage preview for EVERY reaction in the cheatsheet (including multi-step!).
  */
-function previewReaction(reactionDef) {
-  const [elemA, elemB] = reactionDef.previewPair;
-  let orbA = orbManager.orbs.find((o) => o.elementId === elemA);
-  let orbB = orbManager.orbs.find((o) => o.elementId === elemB && o !== orbA);
+function previewReaction(def) {
+  const [a, b] = def.previewPair;
 
-  if (!orbA) orbA = orbManager.spawnOrb(elemA);
-  if (!orbB) orbB = orbManager.spawnOrb(elemB);
+  // Multi-step core reactions: Burgeon / Hyperbloom
+  if (a === 'core') {
+    const core = orbManager.spawnDendroCore(new THREE.Vector3(0, 0.2, 0.6));
+    let triggerOrb = orbManager.orbs.find((o) => o.elementId === b);
+    if (!triggerOrb) triggerOrb = orbManager.spawnOrb(b, new THREE.Vector3(-1.3, 0.1, 0.6));
+    executeCoreReaction(core, b, triggerOrb, 'Demo');
+    return;
+  }
 
-  // Stage both orbs cleanly near the center facing the camera
-  const offset = reactionDef.id === 'shock' ? 1.85 : 1.05;
-  orbA.position.set(-offset, 0.25, 0.6);
-  orbB.position.set(offset, -0.1, 0.6);
-  orbA.velocity.set(-0.6, 0.12, 0.15);
-  orbB.velocity.set(0.6, -0.12, -0.15);
+  // Aura-gated Shatter demo (auto-freezes a Hydro orb first, then hits with Geo!)
+  if (a === 'frozen') {
+    let hydro = orbManager.orbs.find((o) => o.elementId === 'hydro');
+    if (!hydro) hydro = orbManager.spawnOrb('hydro');
+    let geo = orbManager.orbs.find((o) => o.elementId === 'geo');
+    if (!geo) geo = orbManager.spawnOrb('geo');
+
+    hydro.position.set(-0.9, 0.15, 0.6);
+    geo.position.set(0.95, 0.05, 0.6);
+    orbManager.applyAura(hydro, 'frozen');
+    executeReaction('hydro', 'geo', hydro.position.clone().lerp(geo.position, 0.5), hydro, geo, 'Demo', { auraA: 'frozen' });
+    return;
+  }
+
+  // Aura-gated Quicken → Aggravate / Spread demo
+  if (a === 'quicken') {
+    let dendro = orbManager.orbs.find((o) => o.elementId === 'dendro');
+    if (!dendro) dendro = orbManager.spawnOrb('dendro');
+    let partner = orbManager.orbs.find((o) => o.elementId === b && o !== dendro);
+    if (!partner) partner = orbManager.spawnOrb(b);
+
+    dendro.position.set(-0.85, 0.15, 0.6);
+    partner.position.set(0.9, 0.05, 0.6);
+    orbManager.applyAura(dendro, 'quicken');
+    executeReaction('dendro', b, dendro.position.clone().lerp(partner.position, 0.5), dendro, partner, 'Demo', { auraA: 'quicken' });
+    return;
+  }
+
+  // Standard 2-orb reactions
+  let orbA = orbManager.orbs.find((o) => o.elementId === a);
+  let orbB = orbManager.orbs.find((o) => o.elementId === b && o !== orbA);
+  if (!orbA) orbA = orbManager.spawnOrb(a);
+  if (!orbB) orbB = orbManager.spawnOrb(b);
+
+  const offset = def.id === 'electroCharged' ? 1.85 : 1.02;
+  orbA.position.set(-offset, 0.2, 0.6);
+  orbB.position.set(offset, -0.05, 0.6);
+  orbA.velocity.set(-0.55, 0.12, 0.12);
+  orbB.velocity.set(0.55, -0.12, -0.12);
 
   const mid = new THREE.Vector3().addVectors(orbA.position, orbB.position).multiplyScalar(0.5);
-  executeReaction(elemA, elemB, mid, orbA, orbB, 'Demo');
+  executeReaction(a, b, mid, orbA, orbB, 'Demo');
 }
 
-// --- Raycasting for Hover Tooltip & Click-to-React ---
+// --- Raycasting for Hover, React Mode, and Spawn Mode ---
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
+const spawnPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const intersectPt = new THREE.Vector3();
 let pointerDownPos = { x: 0, y: 0 };
 
 function updatePointerNDC(event) {
@@ -197,32 +334,50 @@ function updatePointerNDC(event) {
   pointerNDC.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 }
 
-function pickOrb(event) {
+function pickTarget(event) {
   updatePointerNDC(event);
   raycaster.setFromCamera(pointerNDC, sceneManager.camera);
   const hits = raycaster.intersectObjects(orbManager.getHitMeshes(), false);
-  return hits.length > 0 ? hits[0].object.userData.orb : null;
+  return hits.length > 0 ? hits[0].object.userData.target : null;
 }
 
 const dom = sceneManager.renderer.domElement;
 
 dom.addEventListener('pointermove', (e) => {
-  const orb = pickOrb(e);
   const activeDef = ELEMENT_BY_ID[state.activeElementId];
-  orbManager.setHovered(orb, activeDef.color);
-  appEl.classList.toggle('orb-hover', Boolean(orb));
 
-  if (orb) {
-    const preview = resolveReaction(state.activeElementId, orb.elementId);
-    const info = preview
-      ? `Click → <strong style="color:${preview.color}">${preview.name}</strong> (${activeDef.name} + ${orb.def.name})`
-      : orb.elementId === state.activeElementId
-        ? `Same element (${orb.def.name}) — press 1–7 to switch`
-        : `${activeDef.name} + ${orb.def.name} (No reaction)`;
-    hud.updateHoverTooltip(true, e.clientX, e.clientY, info);
-  } else {
-    hud.updateHoverTooltip(false);
+  if (state.mode === 'spawn') {
+    orbManager.setHovered(null);
+    appEl.classList.remove('orb-hover');
+    hud.updateHoverTooltip(true, e.clientX, e.clientY, `Click to spawn <strong style="color:${activeDef.color}">${activeDef.name}</strong> orb`);
+    return;
   }
+
+  const target = pickTarget(e);
+  orbManager.setHovered(target, activeDef.color);
+  appEl.classList.toggle('orb-hover', Boolean(target));
+
+  if (!target) {
+    hud.updateHoverTooltip(false);
+    return;
+  }
+
+  if (target.kind === 'core') {
+    const coreRx = resolveCoreReaction(state.activeElementId);
+    const info = coreRx
+      ? `Click → <strong style="color:${coreRx.color}">${coreRx.name}!</strong> (${activeDef.name} + Dendro Core)`
+      : `Dendro Core (${target.life.toFixed(1)}s left) — hit with Pyro or Electro`;
+    hud.updateHoverTooltip(true, e.clientX, e.clientY, info);
+    return;
+  }
+
+  const rx = resolveReaction(state.activeElementId, target.elementId, null, target.aura);
+  const auraTag = target.aura ? ` <span style="color:${AURA_STYLES[target.aura]?.color}">[${AURA_STYLES[target.aura]?.label}]</span>` : '';
+  const info =
+    rx && rx.type !== 'none'
+      ? `Click → <strong style="color:${rx.color}">${rx.name}!</strong> (${activeDef.name} + ${target.def.name}${auraTag})`
+      : `${activeDef.name} + ${target.def.name}${auraTag} — No reaction`;
+  hud.updateHoverTooltip(true, e.clientX, e.clientY, info);
 });
 
 dom.addEventListener('pointerleave', () => {
@@ -237,31 +392,38 @@ dom.addEventListener('pointerdown', (e) => {
 
 dom.addEventListener('pointerup', (e) => {
   if (e.button !== 0) return;
-  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-  // Ignore pointer releases that were actually camera orbit drags
-  if (dist > 6) return;
+  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
 
-  const orb = pickOrb(e);
-  if (!orb) return;
-
-  orbManager.pulseOrb(orb, 0.22);
-  const triggered = executeReaction(
-    state.activeElementId,
-    orb.elementId,
-    orb.position.clone(),
-    orb,
-    null,
-    'Click'
-  );
-
-  if (!triggered) {
-    // Gentle visual nudge when clicking an incompatible pair or same element
-    orbManager.flashOrb(orb, ELEMENT_BY_ID[state.activeElementId].color, 0.26);
-    sound.playSelect(0);
+  // SPAWN MODE: clicking spawns a new orb of the active element in 3D space
+  if (state.mode === 'spawn') {
+    updatePointerNDC(e);
+    raycaster.setFromCamera(pointerNDC, sceneManager.camera);
+    if (raycaster.ray.intersectPlane(spawnPlane, intersectPt)) {
+      intersectPt.x = THREE.MathUtils.clamp(intersectPt.x, -BOUNDS.halfX + 0.9, BOUNDS.halfX - 0.9);
+      intersectPt.y = THREE.MathUtils.clamp(intersectPt.y, -BOUNDS.halfY + 0.9, BOUNDS.halfY - 0.9);
+      intersectPt.z = THREE.MathUtils.clamp((Math.random() - 0.5) * 1.4, -BOUNDS.halfZ + 1, BOUNDS.halfZ - 1);
+      spawnActiveOrb(intersectPt.clone());
+    }
+    return;
   }
+
+  // REACT MODE: clicking an orb or Dendro Core triggers a reaction
+  const target = pickTarget(e);
+  if (!target) return;
+
+  if (target.kind === 'core') {
+    if (!executeCoreReaction(target, state.activeElementId, null, 'Click')) {
+      vfx.spawnFizzle(target.position);
+      sound.playReaction('none');
+    }
+    return;
+  }
+
+  orbManager.pulseOrb(target, 0.2);
+  executeReaction(state.activeElementId, target.elementId, target.position.clone(), target, null, 'Click');
 });
 
-// Keyboard shortcuts: 1-7 select element, Space pause, M mute, R camera, G guide, +/- orbs
+// Keyboard shortcuts
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
@@ -275,14 +437,19 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       togglePause();
       break;
+    case 'tab':
+      e.preventDefault();
+      toggleMode();
+      break;
+    case 'h':
+    case 'g':
+      hud.toggleGuide();
+      break;
     case 'm':
       hud.setMuted(sound.toggleMute());
       break;
     case 'r':
       sceneManager.resetCamera();
-      break;
-    case 'g':
-      hud.toggleGuide();
       break;
     case '+':
     case '=':
@@ -297,7 +464,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// --- Main Render & Simulation Loop ---
+// --- Main Loop ---
 let lastTime = performance.now();
 let fpsAcc = 0;
 let fpsFrames = 0;
@@ -311,20 +478,22 @@ function animate(now) {
   const simDt = state.paused ? 0 : realDt * state.speed;
   state.elapsed += simDt;
 
-  // Step 3D physics & automatic collision reactions
   if (simDt > 0) {
-    physics.step(orbManager.orbs, simDt, {
+    physics.step(orbManager.orbs, orbManager.cores, simDt, {
       onWallBounce: (orb, axis, sign) => {
         sceneManager.spawnWallRipple(orb.position, axis, sign, orb.def.color);
       },
-      onOrbCollision: (orbA, orbB, contactPoint) => {
-        executeReaction(orbA.elementId, orbB.elementId, contactPoint, orbA, orbB, 'Auto');
+      onOrbCollision: (orbA, orbB, contactPoint, heavyImpact) => {
+        executeReaction(orbA.elementId, orbB.elementId, contactPoint, orbA, orbB, 'Auto', { heavyImpact });
+      },
+      onCoreCollision: (core, orb) => {
+        executeCoreReaction(core, orb.elementId, orb, 'Auto');
       }
     });
 
-    // Emit rising orange flames continuously on any burning Nature orb
+    // Ongoing aura visual emitters (Burning flames!)
     for (const orb of orbManager.orbs) {
-      if (orb.burnTimer > 0) {
+      if (orb.aura === 'burning') {
         orb.burnEmitterAcc += simDt;
         if (orb.burnEmitterAcc >= 0.055) {
           orb.burnEmitterAcc = 0;
@@ -334,19 +503,23 @@ function animate(now) {
     }
   }
 
-  orbManager.update(realDt, state.elapsed, sceneManager.camera);
+  orbManager.update(realDt, state.elapsed, sceneManager.camera, {
+    onCoreExpired: (pos) => {
+      // Dendro Core naturally pops with a subtle green puff when timer ends
+      vfx.spawnBloom(pos);
+    }
+  });
   vfx.update(simDt > 0 ? simDt : realDt * 0.25, sceneManager.camera);
   sceneManager.update(simDt, realDt);
   hud.updateFloatingLabels(realDt, sceneManager);
   sceneManager.render();
 
-  // Refresh FPS & orb count every 0.35s
   fpsAcc += realDt;
   fpsFrames++;
   fpsTimer += realDt;
   if (fpsTimer >= 0.35) {
     const fps = fpsAcc > 0 ? fpsFrames / fpsAcc : 60;
-    hud.updateStats(fps, orbManager.orbs.length);
+    hud.updateStats(fps, orbManager.orbs.length, orbManager.cores.length);
     fpsAcc = 0;
     fpsFrames = 0;
     fpsTimer = 0;
